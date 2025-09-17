@@ -1,0 +1,153 @@
+<!--
+World Clocks (single-file HTML)
+Place this `index.html` on a web host (GitHub Pages, Netlify, or a simple HTTP server) and point the LG TV browser to the hosted URL.
+
+Quick hosting options (see chat for concise steps):
+- GitHub Pages: create a repo, add this file as index.html, enable Pages on main branch.
+- Netlify: drag-and-drop this file to Netlify Drop.
+- Local server (for testing): `python -m http.server 8000` then open http://<PC_IP>:8000 on the TV.
+
+This file is fully self-contained (no external assets) and updates clocks every second.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>World Clocks — Yugen Vintage</title>
+  <style>
+    /* Reset */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+
+    body{
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,#0f1724 0%, #111827 100%);
+      color: #e6eef8;
+      display:flex;align-items:center;justify-content:center;padding:24px;
+    }
+
+    .wrap{width:100%;max-width:1400px}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:56px;height:56px;border-radius:8px;background:#ffffff11;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .brand h1{font-size:18px;letter-spacing:1px}
+    .subtitle{font-size:13px;opacity:.9}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+
+    .clock-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      border-radius:12px;padding:18px;min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+      box-shadow: 0 4px 18px rgba(2,6,23,0.6);
+    }
+
+    .city{font-size:16px;font-weight:600}
+    .tz{font-size:12px;opacity:0.8;margin-bottom:6px}
+    .time{font-size:36px;font-weight:700;letter-spacing:1px}
+    .date{font-size:12px;opacity:0.85;margin-top:6px}
+
+    footer{margin-top:18px;font-size:12px;opacity:0.8;display:flex;justify-content:space-between;align-items:center}
+    .small{opacity:0.7}
+
+    /* fullscreen helper */
+    #fsbtn{background:#e6eef8;color:#061026;border:none;padding:8px 12px;border-radius:8px;cursor:pointer}
+
+    @media (max-width:520px){.time{font-size:26px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">YV</div>
+        <div>
+          <h1>Yugen Vintage — World Clocks</h1>
+          <div class="subtitle">Freshly imported schedule — live local times</div>
+        </div>
+      </div>
+      <div>
+        <button id="fsbtn">Go Fullscreen</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid"></div>
+    </main>
+
+    <footer>
+      <div class="small">Auto-updates every second • Use TV browser or cast from device</div>
+      <div class="small">Made for Yugen Vintage</div>
+    </footer>
+  </div>
+
+<script>
+// === Configuration: edit this list of clocks ===
+const clocks = [
+  {label: 'Auckland', tz: 'Pacific/Auckland'},
+  {label: 'Tokyo', tz: 'Asia/Tokyo'},
+  {label: 'Singapore', tz: 'Asia/Singapore'},
+  {label: 'London', tz: 'Europe/London'},
+  {label: 'New York', tz: 'America/New_York'},
+  {label: 'Los Angeles', tz: 'America/Los_Angeles'}
+];
+
+// Build UI
+const grid = document.getElementById('grid');
+clocks.forEach(c => {
+  const el = document.createElement('div');
+  el.className = 'clock-card';
+  el.innerHTML = `
+    <div class="tz">${c.label}</div>
+    <div class="city">${c.tz}</div>
+    <div class="time" data-tz="${c.tz}">--:--:--</div>
+    <div class="date" data-tzdate="${c.tz}">----</div>
+  `;
+  grid.appendChild(el);
+});
+
+function updateClocks(){
+  const times = document.querySelectorAll('[data-tz]');
+  times.forEach(node => {
+    const tz = node.getAttribute('data-tz');
+    // Use Intl to format time in target timezone
+    const now = new Date();
+    const hhmmss = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: tz
+    }).format(now);
+    node.textContent = hhmmss;
+  });
+
+  const dates = document.querySelectorAll('[data-tzdate]');
+  dates.forEach(node => {
+    const tz = node.getAttribute('data-tzdate');
+    const now = new Date();
+    const dateStr = new Intl.DateTimeFormat('en-GB', {
+      weekday: 'short', year: 'numeric', month: 'short', day: '2-digit', timeZone: tz
+    }).format(now);
+    node.textContent = dateStr;
+  });
+}
+
+// Start updates
+updateClocks();
+setInterval(updateClocks, 1000);
+
+// Fullscreen button
+const fsbtn = document.getElementById('fsbtn');
+fsbtn.addEventListener('click', async ()=>{
+  try{
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  }catch(e){console.warn(e)}
+});
+
+// Try to keep screen awake (some TVs ignore this)
+if ('wakeLock' in navigator){
+  try{ navigator.wakeLock.request('screen'); }catch(e){}
+}
+</script>
+</body>
+</html>
